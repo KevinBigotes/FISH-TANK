@@ -3,6 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
+export { rateLimit } from 'express-rate-limit';
+export { createTelemetry, observeFetch, forwardTelemetry } from './telemetry.js';
+export { createMonitorAccess } from './monitor-auth.js';
+export { createMonitorRuntime } from './monitor-runtime.js';
 
 export class HttpError extends Error {
   constructor(status, code, message) {
@@ -32,25 +36,33 @@ export function corsOptions(origins) {
         : new HttpError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no permitido.'), true);
     },
     methods: ['GET', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Telemetry-Source'],
   };
 }
 
-export function createBaseApp({ name, phase, status = phase === 1 ? 'ok' : 'scaffold', corsOrigins = [], trustProxyHops = 0 }) {
+export function createBaseApp({ name, phase, status = phase === 1 ? 'ok' : 'scaffold', corsOrigins = [], trustProxyHops = 0, telemetry, monitorAccess }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', trustProxyHops);
+  if (telemetry) app.use(telemetry.middleware);
   app.use(helmet());
   app.use(cors(corsOptions(corsOrigins)));
   app.use(rateLimit({
     windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false,
-    skip: (req) => req.path === '/health',
+    // Internal ingest has its own budget, so telemetry cannot exhaust user quotas.
+    skip: (req) => req.path === '/health' || req.path === '/api/v1/monitor/ingest',
     message: { error: { code: 'RATE_LIMITED', message: 'Demasiadas solicitudes. Intenta en un minuto.' } },
   }));
   app.use(express.json({ limit: '32kb' }));
   app.get('/health', (_req, res) => res.json({
     service: name, status, phase,
   }));
+  if (telemetry && monitorAccess) app.get('/api/v1/monitor/health', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const token = req.get('authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
+    if (!await monitorAccess.authorize(token)) return res.status(403).json({ error: { code: 'ADMIN_REQUIRED' } });
+    res.json({ data: { ...telemetry.snapshot(), status } });
+  });
   return app;
 }
 

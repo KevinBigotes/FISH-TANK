@@ -53,7 +53,9 @@ export function createAuthApp({ publicClient, forToken, ...config }) {
     const { data, error } = await req.database.from('profiles').select(profileFields).eq('id', req.user.id).maybeSingle();
     checkDatabase(error);
     if (!data) throw new HttpError(404, 'PROFILE_NOT_FOUND', 'No existe tu perfil. Ejecuta schema.sql antes de registrar usuarios nuevos.');
-    res.json({ data });
+    // Missing migration must not break existing profile/login behavior.
+    const admin = await req.database.from('profiles').select('is_admin').eq('id', req.user.id).maybeSingle();
+    res.json({ data: { ...data, is_admin: !admin.error && admin.data?.is_admin === true } });
   });
 
   app.patch('/api/v1/me', requireUser, async (req, res) => {
@@ -61,7 +63,8 @@ export function createAuthApp({ publicClient, forToken, ...config }) {
     const { data, error } = await req.database.from('profiles').update(patch).eq('id', req.user.id).select(profileFields).maybeSingle();
     checkDatabase(error);
     if (!data) throw new HttpError(404, 'PROFILE_NOT_FOUND', 'No existe tu perfil.');
-    res.json({ data });
+    const admin = await req.database.from('profiles').select('is_admin').eq('id', req.user.id).maybeSingle();
+    res.json({ data: { ...data, is_admin: !admin.error && admin.data?.is_admin === true } });
   });
 
   app.get('/api/v1/creators', async (req, res) => {

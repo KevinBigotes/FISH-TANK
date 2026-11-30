@@ -8,7 +8,7 @@ export function AuthProvider({ initialAuth, children }) {
   const [session, setSession] = useState(initialAuth.session);
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
-  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(Boolean(initialAuth.session));
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {

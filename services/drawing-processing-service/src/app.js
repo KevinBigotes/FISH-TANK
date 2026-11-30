@@ -54,7 +54,7 @@ export function createDrawingApp({ authClient, repository, moderator, notifier, 
     if (!parsed.success || !req.file) throw new HttpError(400, 'INVALID_INPUT', 'Escribe un nombre de 1 a 80 caracteres y adjunta tu dibujo.');
     const data = await publishDrawing({
       userId: req.user.id, submissionId: parsed.data.submission_id, name: parsed.data.name,
-      image: req.file.buffer, repository, moderator,
+      image: req.file.buffer, repository, moderator, telemetry: config.telemetry,
     });
     // La caída de la exhibición no revierte un pez ya guardado. La cola reintenta el aviso.
     notifier?.publish(data.fish.id);

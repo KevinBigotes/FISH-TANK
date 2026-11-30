@@ -28,7 +28,7 @@ export async function publishFish({ name, png, submissionId }) {
   let response;
   try {
     response = await fetch(`${config.drawingServiceUrl}/api/v1/drawings`, {
-      method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` }, body: form,
+      method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'X-Telemetry-Source': window.matchMedia('(pointer: coarse)').matches ? 'Móvil QR' : 'Lienzo Web' }, body: form,
       signal: AbortSignal.timeout(90_000),
     });
   } catch {

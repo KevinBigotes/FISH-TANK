@@ -1,13 +1,15 @@
 import { HttpError } from '@fish-tank/service-core';
 import { cropTransparentPng } from './image.js';
 
-export async function publishDrawing({ userId, submissionId, name, image, repository, moderator, logger = console }) {
+export async function publishDrawing({ userId, submissionId, name, image, repository, moderator, logger = console, telemetry }) {
   const creator = await repository.getCreator(userId);
   const previous = await repository.findFish(submissionId, userId);
   if (previous) return { fish: previous, creator, replayed: true };
 
   const sprite = await cropTransparentPng(image);
+  const moderationStart = performance.now();
   const moderation = await moderator.check(sprite.buffer);
+  telemetry?.emit({ target: 'Drawing Service', action: 'Moderar dibujo', status: moderation.approved ? 200 : 403, latencyMs: performance.now() - moderationStart });
   if (!moderation.approved) throw new HttpError(422, 'DRAWING_REJECTED', 'Este dibujo no puede publicarse. Modifícalo y vuelve a intentarlo.');
   const path = `${userId}/${submissionId}.png`;
   let imageUrl;

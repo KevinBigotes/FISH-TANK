@@ -13,6 +13,13 @@ services:
     autoDeployTrigger: checksPass
     envVars:
       - fromGroup: fish-tank-public-config
+      - key: AQUARIUM_ECOSYSTEM_SERVICE_URL
+        value: https://fish-tank-aquarium.onrender.com
+      - key: ECOSYSTEM_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: fish-tank-aquarium
+          envVarKey: ECOSYSTEM_SERVICE_TOKEN
 
   - type: web
     name: fish-tank-aquarium
@@ -79,6 +86,14 @@ services:
     autoDeployTrigger: checksPass
     envVars:
       - fromGroup: fish-tank-public-config
+
+      - key: AQUARIUM_ECOSYSTEM_SERVICE_URL
+        value: https://fish-tank-aquarium.onrender.com
+      - key: ECOSYSTEM_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: fish-tank-aquarium
+          envVarKey: ECOSYSTEM_SERVICE_TOKEN
 
 envVarGroups:
   - name: fish-tank-public-config

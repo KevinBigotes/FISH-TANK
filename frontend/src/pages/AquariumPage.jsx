@@ -5,8 +5,13 @@ import { AquariumCanvas } from '../components/AquariumCanvas.jsx';
 import { JoinAquarium } from '../components/JoinAquarium.jsx';
 import { useEcosystem } from '../aquarium/useEcosystem.js';
 import { FishDetails } from '../components/FishDetails.jsx';
+import { useAuth } from '../auth/AuthProvider.jsx';
+import { Monitor } from '../monitor/Monitor.jsx';
 
 export function AquariumPage({ serviceUrl }) {
+  const { session, profile } = useAuth();
+  const isAdmin = Boolean(session && profile?.id === session.user.id && profile?.is_admin === true);
+  const [monitorOpen, setMonitorOpen] = useState(false);
   const ecosystem = useEcosystem(serviceUrl);
   const [selected, setSelected] = useState(null);
   const screen = useRef(null);
@@ -52,6 +57,8 @@ export function AquariumPage({ serviceUrl }) {
       </div>
     </aside>
     <JoinAquarium />
+    {isAdmin && <button className="soa-open" type="button" aria-expanded={monitorOpen} onClick={() => setMonitorOpen(!monitorOpen)}>Monitor SOA</button>}
+    {isAdmin && monitorOpen && <Monitor panel onClose={() => setMonitorOpen(false)} />}
     {selected && <FishDetails key={selected.id} fish={selected} onClose={() => setSelected(null)} />}
   </section>;
 }

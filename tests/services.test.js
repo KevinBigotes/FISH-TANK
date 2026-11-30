@@ -54,7 +54,7 @@ test('PATCH permite campos de perfil y bloquea cambiar propietario o inyectar ca
   const { app } = setup();
   const response = await request(app).patch('/api/v1/me').set('Authorization', 'Bearer valid-token').send({ bio: 'Hola' }).expect(200);
   assert.equal(response.body.data.bio, 'Hola');
-  for (const body of [{ id }, { username: '!' }, { bio: 'x'.repeat(281) }, { avatar_color: 'red' }, {}]) {
+  for (const body of [{ id }, { is_admin: true }, { username: '!' }, { bio: 'x'.repeat(281) }, { avatar_color: 'red' }, {}]) {
     await request(app).patch('/api/v1/me').set('Authorization', 'Bearer valid-token').send(body).expect(400);
   }
 });
